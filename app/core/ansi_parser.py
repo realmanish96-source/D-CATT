@@ -1,5 +1,6 @@
 import copy
 from itertools import islice
+from app.core.platform import detect_platform as Platform
 
 import pyte
 from pyte import modes as pyte_modes
@@ -350,3 +351,17 @@ class ANSIParser:
     def reset(self):
         self.screen.reset()
         self.scroll_offset = 0
+
+if Platform == "linux":
+    from app.systems.linux import PTYManager
+
+elif Platform == "windows":
+    from app.systems.windows import PTYManager
+
+elif Platform == "macos":
+    from app.systems.macos import PTYManager
+
+else :
+    raise NotImplementedError(
+        f"D-CATT does not support this platform"
+    )
