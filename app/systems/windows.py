@@ -14,9 +14,19 @@ class PTYManager:
         self._stop_reader = threading.Event()
 
     def start(self):
+        # Don't start another process if one is already running.
         if self.process is not None:
             return
-        
+
+        # Remove leftover output/EOF markers from the previous session.
+        while not self.output_queue.empty():
+            try:
+                self.output_queue.get_nowait()
+            except queue.Empty:
+                break
+
+        self.exit_status = None
+
         child_env = os.environ.copy()
         child_env["TERM"] = "xterm-256color"
         child_env["COLORTERM"] = "truecolor"
@@ -37,21 +47,30 @@ class PTYManager:
         self.reader_thread.start()
 
     def _reader(self):
+        # Keep a local reference because self.process may become None.
         process = self.process
 
         try:
             while not self._stop_reader.is_set():
-                try: 
+                try:
                     data = process.read(1024)
 
                     if data:
-                         self.output_queue.put(data.encode("utf-8"))
+                        self.output_queue.put(data.encode("utf-8"))
 
                 except (EOFError, OSError):
                     break
-            
+
         finally:
+            # Save the exit status before releasing the process reference.
+            self.exit_status = process.exitstatus
+
+            # Notify the session that the terminal has ended.
             self.output_queue.put(b"")
+
+            # Clear only if this is still the active process.
+            if self.process is process:
+                self.process = None
 
     def write(self, data):
         if self.process is None:
@@ -69,13 +88,13 @@ class PTYManager:
         self.process.setwinsize(rows, columns)
 
     def read(self):
-        if self.process is None:
+        if self.process is None and self.output_queue.empty():
             return None
-        
+
         return self.output_queue.get()
 
     def read_available(self, timeout=0.1):
-        if self.process is None:
+        if self.process is None and self.output_queue.empty():
             return None
 
         try:
@@ -86,7 +105,7 @@ class PTYManager:
     def close(self):
         process = self.process
 
-        if self.process is None:
+        if process is None:
             return
 
         self.process = None
