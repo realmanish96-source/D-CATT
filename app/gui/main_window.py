@@ -54,6 +54,7 @@ class TerminalWidget(QPlainTextEdit):
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setFocus()
         self.setCursorWidth(0)
+        self.setReadOnly(True)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)

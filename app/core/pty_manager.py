@@ -1,8 +1,21 @@
-import sys
+from app.core.platform import detect_platform
 
-if sys.platform.startswith("linux"):
+""" platform detection system """
+
+PLATFORM = detect_platform()
+
+if PLATFORM == "Linux":
     from app.systems.linux import PTYManager
+
+elif PLATFORM == "Windows":
+    from app.systems.windows import PTYManager
+
+elif PLATFORM == "Mac OS":
+    from app.systems.macos import PTYManager
+
 else:
     raise NotImplementedError(
-        f"PTYManager is not implemented for {sys.platform}"
+        f"D-CATT does not support {PLATFORM} platform"
     )
+
+

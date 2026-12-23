@@ -352,16 +352,3 @@ class ANSIParser:
         self.screen.reset()
         self.scroll_offset = 0
 
-if Platform == "linux":
-    from app.systems.linux import PTYManager
-
-elif Platform == "windows":
-    from app.systems.windows import PTYManager
-
-elif Platform == "macos":
-    from app.systems.macos import PTYManager
-
-else :
-    raise NotImplementedError(
-        f"D-CATT does not support this platform"
-    )
